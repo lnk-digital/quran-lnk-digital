@@ -8,7 +8,8 @@
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply quran-platform-db --local"
+    "db:migrate:local": "wrangler d1 migrations apply quran-platform-db --local",
+    "seed:local": "node scripts/seed-dev.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.41.0",

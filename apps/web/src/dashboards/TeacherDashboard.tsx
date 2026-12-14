@@ -211,11 +211,15 @@ export function TeacherDashboard() {
 
       if (lecVideoFile) {
         const ext = lecVideoFile.name.split(".").pop()?.toLowerCase() || "mp4";
-        const up = await api.post<{ upload: { url: string; key: string } }>(
+        const up = await api.post<{ upload: { url: string; key: string; contentType?: string } }>(
           "/api/lectures/upload-url",
           { group_id: lecGroupId, media_type: "video", file_extension: ext },
         );
-        await uploadFileToPresignedUrl(up.upload.url, lecVideoFile);
+        await uploadFileToPresignedUrl(
+          up.upload.url,
+          lecVideoFile,
+          up.upload.contentType ?? "video/mp4",
+        );
         videoKey = up.upload.key;
       }
 

@@ -376,3 +376,18 @@ export const systemSettings = sqliteTable("system_settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+export const playerLaunchTokens = sqliteTable("player_launch_tokens", {
+  jti: text("jti").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  lectureId: text("lecture_id")
+    .notNull()
+    .references(() => lectures.id, { onDelete: "cascade" }),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(CURRENT_TIMESTAMP)`),
+});

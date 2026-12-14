@@ -22,7 +22,19 @@ export interface PasswordResetJwtPayload {
   [key: string]: unknown;
 }
 
+export interface PlayerLaunchJwtPayload {
+  userId: string;
+  lectureId: string;
+  watermarkText: string;
+  jti: string;
+  purpose: "player_launch";
+  iat: number;
+  exp: number;
+  [key: string]: unknown;
+}
+
 const PASSWORD_RESET_TTL_SECONDS = 60 * 30; // 30 minutes
+const PLAYER_LAUNCH_TTL_SECONDS = 60; // 60 seconds
 
 export async function signAuthToken(
   userId: string,
@@ -110,6 +122,60 @@ export async function verifyPasswordResetToken(
       return null;
     }
     return decoded as PasswordResetJwtPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function signPlayerLaunchToken(
+  input: {
+    userId: string;
+    lectureId: string;
+    watermarkText: string;
+    jti: string;
+  },
+  jwtSecret: string,
+): Promise<{ token: string; expiresInSeconds: number; expiresAt: string }> {
+  const now = Math.floor(Date.now() / 1000);
+  const exp = now + PLAYER_LAUNCH_TTL_SECONDS;
+  const payload: PlayerLaunchJwtPayload = {
+    userId: input.userId,
+    lectureId: input.lectureId,
+    watermarkText: input.watermarkText,
+    jti: input.jti,
+    purpose: "player_launch",
+    iat: now,
+    exp,
+  };
+
+  const token = await sign(payload, jwtSecret, platformConfig.auth.jwtAlgorithm);
+  return {
+    token,
+    expiresInSeconds: PLAYER_LAUNCH_TTL_SECONDS,
+    expiresAt: new Date(exp * 1000).toISOString(),
+  };
+}
+
+export async function verifyPlayerLaunchToken(
+  token: string,
+  jwtSecret: string,
+): Promise<PlayerLaunchJwtPayload | null> {
+  try {
+    const decoded = await verify(
+      token,
+      jwtSecret,
+      platformConfig.auth.jwtAlgorithm,
+    );
+    if (
+      decoded.purpose !== "player_launch" ||
+      typeof decoded.userId !== "string" ||
+      typeof decoded.lectureId !== "string" ||
+      typeof decoded.watermarkText !== "string" ||
+      typeof decoded.jti !== "string"
+    ) {
+      return null;
+    }
+    return decoded as PlayerLaunchJwtPayload;
   } catch {
     return null;
   }

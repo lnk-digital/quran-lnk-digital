@@ -12,6 +12,7 @@ type R2Env = Pick<
 export interface PresignedUrlOptions {
   key: string;
   expiresInSeconds?: number;
+  contentType?: string;
 }
 
 export interface PresignedUrlResult {
@@ -20,6 +21,7 @@ export interface PresignedUrlResult {
   method: "PUT" | "GET";
   expiresInSeconds: number;
   expiresAt: string;
+  contentType?: string;
 }
 
 const DEFAULT_PUT_EXPIRES_SECONDS = 60 * 5; // 5 minutes
@@ -123,6 +125,20 @@ export function createR2Service(env: R2Env) {
 
     const credentialScope = `${dateStamp}/${R2_REGION}/${R2_SERVICE}/aws4_request`;
     const canonicalUri = `/${encodeRfc3986(env.CF_R2_BUCKET_NAME)}/${encodeObjectKeyPath(key)}`;
+    const contentType =
+      method === "PUT" ? options.contentType?.trim() || undefined : undefined;
+
+    const signedHeadersList: Array<[string, string]> = contentType
+      ? [
+          ["content-type", contentType],
+          ["host", host],
+        ]
+      : [["host", host]];
+
+    const signedHeaders = signedHeadersList.map(([name]) => name).join(";");
+    const canonicalHeaders = signedHeadersList
+      .map(([name, value]) => `${name}:${value}\n`)
+      .join("");
 
     const queryParams: Array<[string, string]> = [
       ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
@@ -132,7 +148,7 @@ export function createR2Service(env: R2Env) {
       ],
       ["X-Amz-Date", amzDate],
       ["X-Amz-Expires", String(expiresInSeconds)],
-      ["X-Amz-SignedHeaders", "host"],
+      ["X-Amz-SignedHeaders", signedHeaders],
     ];
 
     queryParams.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
@@ -140,9 +156,6 @@ export function createR2Service(env: R2Env) {
     const canonicalQueryString = queryParams
       .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
       .join("&");
-
-    const canonicalHeaders = `host:${host}\n`;
-    const signedHeaders = "host";
 
     const canonicalRequest = [
       method,
@@ -178,6 +191,7 @@ export function createR2Service(env: R2Env) {
       method,
       expiresInSeconds,
       expiresAt,
+      ...(contentType ? { contentType } : {}),
     };
   }
 

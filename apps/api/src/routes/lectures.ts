@@ -133,7 +133,10 @@ lectureRoutes.post("/upload-url", manageContentAccess, async (c) => {
   const key = `${prefix}/${group.id}/${crypto.randomUUID()}.${ext}`;
 
   const r2 = createR2Service(c.env);
-  const presigned = await r2.createPresignedPutUrl({ key });
+  const presigned = await r2.createPresignedPutUrl({
+    key,
+    ...(isVideo ? { contentType: "video/mp4" } : {}),
+  });
 
   return c.json({ upload: presigned });
 });

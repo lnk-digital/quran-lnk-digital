@@ -90,6 +90,7 @@ export function StudentPortal() {
     lectures: LectureItem[];
     mediaByLecture: Record<string, { video: SignedUrlInfo | null; pdf: SignedUrlInfo | null }>;
   }>({ open: false, groupName: "", lectures: [], mediaByLecture: {} });
+  const [launchingLectureId, setLaunchingLectureId] = useState<string | null>(null);
 
   // Recitation upload state
   const [recGroupId, setRecGroupId] = useState("");
@@ -343,6 +344,21 @@ export function StudentPortal() {
       }));
     } catch (err) {
       showError(err, "تعذر جلب روابط المحاضرة");
+    }
+  };
+
+  const handleLaunchSecurePlayer = async (lectureId: string) => {
+    setLaunchingLectureId(lectureId);
+    try {
+      const res = await api.post<{ launch_url: string }>(
+        "/api/player/launch-token",
+        { lecture_id: lectureId },
+      );
+      window.location.href = res.launch_url;
+    } catch (err) {
+      showError(err, "تعذر فتح التطبيق المحمي");
+    } finally {
+      setLaunchingLectureId(null);
     }
   };
 
@@ -1221,15 +1237,32 @@ export function StudentPortal() {
                   key={lec.id}
                   className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h4 className="font-bold text-sm">{lec.title}</h4>
-                    <button
-                      type="button"
-                      onClick={() => handleLoadLectureMedia(lec.id)}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-semibold"
-                    >
-                      عرض الوسائط
-                    </button>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {lec.has_video && (
+                        <button
+                          type="button"
+                          disabled={launchingLectureId === lec.id}
+                          onClick={() => handleLaunchSecurePlayer(lec.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-semibold"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>
+                            {launchingLectureId === lec.id
+                              ? "جاري الفتح..."
+                              : "مشاهدة في التطبيق المحمي"}
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleLoadLectureMedia(lec.id)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-semibold"
+                      >
+                        عرض الوسائط
+                      </button>
+                    </div>
                   </div>
                   {media && (
                     <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
