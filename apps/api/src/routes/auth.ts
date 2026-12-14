@@ -274,6 +274,27 @@ authRoutes.post("/login", async (c) => {
 
   const token = await signAuthToken(user.id, user.role, c.env.JWT_SECRET);
 
+  let supervisorPermissions: {
+    can_manage_payments: boolean;
+    can_manage_students: boolean;
+    can_reset_devices: boolean;
+    can_manage_tickets: boolean;
+    can_manage_content: boolean;
+  } | null = null;
+
+  if (user.role === "supervisor") {
+    const perms = await db.query.supervisorPermissions.findFirst({
+      where: eq(schema.supervisorPermissions.supervisorId, user.id),
+    });
+    supervisorPermissions = {
+      can_manage_payments: Boolean(perms?.canManagePayments),
+      can_manage_students: Boolean(perms?.canManageStudents),
+      can_reset_devices: Boolean(perms?.canResetDevices),
+      can_manage_tickets: Boolean(perms?.canManageTickets),
+      can_manage_content: Boolean(perms?.canManageContent),
+    };
+  }
+
   return c.json({
     ok: true,
     token,
@@ -289,6 +310,9 @@ authRoutes.post("/login", async (c) => {
       age_group: user.ageGroup,
       status: user.status,
       device_id: effectiveDeviceId,
+      ...(supervisorPermissions
+        ? { supervisor_permissions: supervisorPermissions }
+        : {}),
     },
   });
 });
@@ -409,8 +433,30 @@ authRoutes.post("/reset-password", async (c) => {
   });
 });
 
-authRoutes.get("/me", requireAuth, (c) => {
+authRoutes.get("/me", requireAuth, async (c) => {
   const user = c.get("authUser");
+  let supervisorPermissions: {
+    can_manage_payments: boolean;
+    can_manage_students: boolean;
+    can_reset_devices: boolean;
+    can_manage_tickets: boolean;
+    can_manage_content: boolean;
+  } | null = null;
+
+  if (user.role === "supervisor") {
+    const db = createDb(c.env.DB);
+    const perms = await db.query.supervisorPermissions.findFirst({
+      where: eq(schema.supervisorPermissions.supervisorId, user.id),
+    });
+    supervisorPermissions = {
+      can_manage_payments: Boolean(perms?.canManagePayments),
+      can_manage_students: Boolean(perms?.canManageStudents),
+      can_reset_devices: Boolean(perms?.canResetDevices),
+      can_manage_tickets: Boolean(perms?.canManageTickets),
+      can_manage_content: Boolean(perms?.canManageContent),
+    };
+  }
+
   return c.json({
     ok: true,
     user: {
@@ -424,6 +470,9 @@ authRoutes.get("/me", requireAuth, (c) => {
       age_group: user.ageGroup,
       status: user.status,
       device_id: user.deviceId,
+      ...(supervisorPermissions
+        ? { supervisor_permissions: supervisorPermissions }
+        : {}),
     },
   });
 });
