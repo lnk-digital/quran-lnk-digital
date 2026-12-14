@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797211337491,
+      "tag": "0000_previous_ben_grimm",
+      "breakpoints": true
+    }
+  ]
+}
