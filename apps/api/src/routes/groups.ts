@@ -1,9 +1,11 @@
-import { and, count, eq, like, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, like, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { createDb, schema } from "@/db";
 import { requireAuth } from "@/middleware/auth";
-import { requireAccess } from "@/middleware/rbac";
+import { requireAccess, requireRole } from "@/middleware/rbac";
+import { listPublishedDueLecturesForGroup } from "@/routes/lectures";
+import { createFcmService } from "@/services/fcm";
 import type { AppEnv } from "@/types/app";
 
 const groupCategorySchema = z.enum(["men", "women", "children"]);
@@ -457,3 +459,182 @@ groupRoutes.delete("/:id", manageGroupAccess, async (c) => {
     group_id: groupId,
   });
 });
+
+/**
+ * List lectures for a group.
+ * Students: enforces active enrollment + single-device lock (via requireAuth),
+ * returning only published lectures where scheduled_at is null or <= now.
+ */
+groupRoutes.get("/:id/lectures", async (c) => {
+  const user = c.get("authUser");
+  const groupId = c.req.param("id");
+  const db = createDb(c.env.DB);
+
+  const group = await db.query.groups.findFirst({
+    where: eq(schema.groups.id, groupId),
+    columns: { id: true, teacherId: true },
+  });
+
+  if (!group) {
+    return c.json({ error: "NOT_FOUND", message: "Group not found." }, 404);
+  }
+
+  if (user.role === "student") {
+    const enrollment = await db.query.enrollments.findFirst({
+      where: and(
+        eq(schema.enrollments.studentId, user.id),
+        eq(schema.enrollments.groupId, groupId),
+        eq(schema.enrollments.status, "active"),
+      ),
+      columns: { id: true },
+    });
+
+    if (!enrollment) {
+      return c.json(
+        {
+          error: "FORBIDDEN",
+          message: "Active enrollment in this group is required.",
+        },
+        403,
+      );
+    }
+
+    const lectures = await listPublishedDueLecturesForGroup(db, groupId);
+    return c.json({ lectures });
+  }
+
+  if (user.role === "teacher" && group.teacherId !== user.id) {
+    return c.json(
+      {
+        error: "FORBIDDEN",
+        message: "You are not assigned to this group.",
+      },
+      403,
+    );
+  }
+
+  const rows = await db
+    .select()
+    .from(schema.lectures)
+    .where(eq(schema.lectures.groupId, groupId))
+    .orderBy(desc(schema.lectures.scheduledAt));
+
+  return c.json({
+    lectures: rows.map((row) => ({
+      id: row.id,
+      group_id: row.groupId,
+      title: row.title,
+      has_video: Boolean(row.videoR2Key),
+      has_pdf: Boolean(row.pdfR2Key),
+      scheduled_at: row.scheduledAt,
+      status: row.status,
+    })),
+  });
+});
+
+const announcementSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  body: z.string().trim().min(1).max(1000),
+});
+
+/**
+ * Send a quick announcement to all active students in a group via FCM push notification.
+ * Accessible to Admin and the assigned Teacher.
+ */
+groupRoutes.post(
+  "/:id/announcements",
+  requireRole("admin", "teacher"),
+  async (c) => {
+    const actor = c.get("authUser");
+    const groupId = c.req.param("id");
+    const rawBody = await c.req.json().catch(() => null);
+    const parsed = announcementSchema.safeParse(rawBody);
+
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: "VALIDATION_ERROR",
+          message: "Invalid announcement payload.",
+          issues: parsed.error.flatten(),
+        },
+        400,
+      );
+    }
+
+    const db = createDb(c.env.DB);
+    const group = await db.query.groups.findFirst({
+      where: eq(schema.groups.id, groupId),
+      columns: { id: true, name: true, teacherId: true },
+    });
+
+    if (!group) {
+      return c.json({ error: "NOT_FOUND", message: "Group not found." }, 404);
+    }
+
+    if (actor.role === "teacher" && group.teacherId !== actor.id) {
+      return c.json(
+        {
+          error: "FORBIDDEN",
+          message: "Teachers can only send announcements to their own groups.",
+        },
+        403,
+      );
+    }
+
+    const recipients = await db
+      .select({
+        studentId: schema.users.id,
+        fcmToken: schema.users.fcmToken,
+      })
+      .from(schema.enrollments)
+      .innerJoin(schema.users, eq(schema.enrollments.studentId, schema.users.id))
+      .where(
+        and(
+          eq(schema.enrollments.groupId, groupId),
+          eq(schema.enrollments.status, "active"),
+          eq(schema.users.status, "active"),
+          isNotNull(schema.users.fcmToken),
+        ),
+      );
+
+    const tokens = recipients
+      .map((r) => r.fcmToken)
+      .filter((t): t is string => Boolean(t && t.trim()));
+
+    const fcm = createFcmService(c.env);
+    const fcmResult = await fcm.sendToTokens({
+      tokens,
+      title: parsed.data.title,
+      body: parsed.data.body,
+      data: {
+        type: "group_announcement",
+        group_id: groupId,
+        group_name: group.name,
+      },
+    });
+
+    await db.insert(schema.auditLogs).values({
+      id: crypto.randomUUID(),
+      userId: actor.id,
+      action: "group_announcement",
+      detailsJson: {
+        group_id: groupId,
+        title: parsed.data.title,
+        recipients_with_token: tokens.length,
+        sent: fcmResult.sent,
+        failed: fcmResult.failed,
+      },
+    });
+
+    return c.json({
+      ok: true,
+      group_id: groupId,
+      recipients_count: tokens.length,
+      fcm: {
+        total: fcmResult.total,
+        sent: fcmResult.sent,
+        failed: fcmResult.failed,
+      },
+    });
+  },
+);
