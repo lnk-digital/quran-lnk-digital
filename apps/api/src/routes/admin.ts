@@ -5,6 +5,9 @@ import { createDb, schema } from "@/db";
 import { normalizeCouponCode } from "@/lib/coupons";
 import { requireAuth } from "@/middleware/auth";
 import { requireRole, requireSupervisorPermission } from "@/middleware/rbac";
+import { adminFinanceRoutes } from "@/routes/admin-finance";
+import { adminSystemRoutes } from "@/routes/admin-system";
+import { adminUsersRoutes } from "@/routes/admin-users";
 import { createR2Service } from "@/services/r2";
 import type { AppEnv } from "@/types/app";
 
@@ -42,6 +45,10 @@ const reviewPaymentSchema = z.discriminatedUnion("decision", [
 export const adminRoutes = new Hono<AppEnv>();
 
 adminRoutes.use("*", requireAuth);
+
+adminRoutes.route("/", adminUsersRoutes);
+adminRoutes.route("/", adminFinanceRoutes);
+adminRoutes.route("/", adminSystemRoutes);
 
 /**
  * Unbinds a user's locked device_id ("فك ارتباط الجهاز").

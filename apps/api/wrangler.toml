@@ -13,6 +13,9 @@ migrations_dir = "drizzle"
 binding = "MEDIA_BUCKET"
 bucket_name = "quran-platform-media"
 
+[triggers]
+crons = ["0 6 * * *"]
+
 [vars]
 CF_ACCOUNT_ID = ""
 CF_R2_BUCKET_NAME = "quran-platform-media"
