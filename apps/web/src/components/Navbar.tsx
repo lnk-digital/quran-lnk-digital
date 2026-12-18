@@ -70,7 +70,14 @@ export function Navbar() {
           </button>
 
           {user && (
-            <div className="flex items-center gap-2 border-r border-slate-200 dark:border-slate-700 pr-2 sm:pr-3">
+            <div className="flex items-center gap-2.5 border-r border-slate-200 dark:border-slate-700 pr-2 sm:pr-3">
+              {user.avatar_url && (
+                <img
+                  src={user.avatar_url}
+                  alt={user.name}
+                  className="w-8 h-8 rounded-full object-cover border border-emerald-700/30 hidden sm:block"
+                />
+              )}
               <div className="text-right hidden sm:block">
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-tight">
                   {user.name}

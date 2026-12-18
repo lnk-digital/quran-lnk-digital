@@ -30,6 +30,7 @@ export interface AuthUser {
   device_id?: string | null;
   has_device_lock?: boolean;
   created_at?: string;
+  avatar_url?: string;
   supervisor_permissions?: SupervisorPermissions;
 }
 
@@ -50,6 +51,8 @@ export interface GroupItem {
   price: number;
   status: GroupStatus;
   whatsapp_link?: string | null;
+  thumbnail_url?: string;
+  teacher_name?: string;
 }
 
 export interface EnrollmentItem {
@@ -62,6 +65,8 @@ export interface EnrollmentItem {
   status: "active" | "cancelled";
   whatsapp_link_viewed: boolean;
   progress_percentage: number;
+  thumbnail_url?: string;
+  teacher_name?: string;
 }
 
 export interface PaymentItem {
@@ -98,6 +103,7 @@ export interface LectureItem {
   has_pdf: boolean;
   scheduled_at: string | null;
   status: "draft" | "published" | "archived";
+  thumbnail_url?: string;
 }
 
 export interface RecitationItem {
@@ -242,6 +248,7 @@ export interface EventItem {
   description: string | null;
   event_date: string;
   created_by: string | null;
+  thumbnail_url?: string;
 }
 
 export interface CouponItem {

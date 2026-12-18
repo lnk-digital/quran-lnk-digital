@@ -79,6 +79,54 @@ export function AuthPages() {
     }
   };
 
+  const handleQuickDemoLogin = async (email: string) => {
+    setError(null);
+    setSuccess(null);
+    setSubmitting(true);
+    try {
+      await login(email, "Demo@2026");
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "تعذر تسجيل الدخول السريع.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const demoAccounts = [
+    {
+      role: "طالب",
+      name: "عمر المصري",
+      email: "student@academy.com",
+      avatar: "/images/avatars/student-1.jpg",
+      badge: "3 حلقات نشطة",
+    },
+    {
+      role: "معلم",
+      name: "الشيخ محمد العريفي",
+      email: "teacher@academy.com",
+      avatar: "/images/avatars/teacher-1.jpg",
+      badge: "إدارة الحلقات",
+    },
+    {
+      role: "مشرف",
+      name: "أ. خالد المنصور",
+      email: "supervisor@academy.com",
+      avatar: "/images/avatars/supervisor-1.jpg",
+      badge: "المدفوعات والدعم",
+    },
+    {
+      role: "مدير",
+      name: "د. عبد الرحمن السديس",
+      email: "admin@academy.com",
+      avatar: "/images/avatars/admin-1.jpg",
+      badge: "لوحة الإدارة",
+    },
+  ];
+
   const handleStudentRegister = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -201,17 +249,24 @@ export function AuthPages() {
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-xl">
-        {/* Hero Quranic Header */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-800 text-amber-300 shadow-lg mb-3">
-            <BookOpen className="w-7 h-7" />
+        {/* Hero Quranic Header with Local Banner */}
+        <div className="relative overflow-hidden rounded-2xl mb-6 shadow-lg border border-emerald-900/15">
+          <img
+            src="/images/hero-academy.jpg"
+            alt="أكاديمية تحفيظ القرآن الكريم"
+            className="w-full h-44 sm:h-52 object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/90 via-emerald-900/65 to-emerald-950/40 flex flex-col items-center justify-center text-center px-4">
+            <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-emerald-800/90 text-amber-300 shadow mb-2 border border-amber-300/30">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <h2 className="font-quran text-2xl sm:text-3xl font-bold text-white drop-shadow">
+              ﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ ﴾
+            </h2>
+            <p className="text-xs sm:text-sm text-emerald-100 mt-1">
+              مرحباً بك في بوابة حلقات تحفيظ القرآن الكريم — نسخة استعراضية متكاملة
+            </p>
           </div>
-          <h2 className="font-quran text-3xl font-bold text-emerald-900 dark:text-emerald-300">
-            ﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ ﴾
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            مرحباً بك في بوابة حلقات تحفيظ القرآن الكريم
-          </p>
         </div>
 
         {/* Navigation Tabs */}
@@ -319,6 +374,43 @@ export function AuthPages() {
               >
                 {submitting ? "جاري التحقق..." : "تسجيل الدخول"}
               </button>
+
+              {/* Quick Demo Accounts */}
+              <div className="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800">
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-2.5">
+                  دخول سريع بحسابات تجريبية (بضغطة واحدة):
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {demoAccounts.map((acc) => (
+                    <button
+                      key={acc.email}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleQuickDemoLogin(acc.email)}
+                      className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 hover:border-emerald-600 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30 text-right transition"
+                    >
+                      <img
+                        src={acc.avatar}
+                        alt={acc.name}
+                        className="w-9 h-9 rounded-full object-cover border border-emerald-700/30 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-emerald-900 dark:text-emerald-300 truncate">
+                            {acc.role}
+                          </span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
+                            {acc.badge}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
+                          {acc.name}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </form>
           )}
 

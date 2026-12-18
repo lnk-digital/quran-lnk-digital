@@ -5,11 +5,9 @@
     "apps/*"
   ],
   "scripts": {
-    "dev:api": "npm run dev --workspace=apps/api",
     "dev:web": "npm run dev --workspace=apps/web",
     "build:web": "npm run build --workspace=apps/web",
-    "typecheck": "npm run typecheck --workspace=apps/api && npm run typecheck --workspace=apps/web",
-    "db:generate": "npm run db:generate --workspace=apps/api"
+    "typecheck": "npm run typecheck --workspace=apps/web"
   },
   "devDependencies": {
     "typescript": "^5.8.3"

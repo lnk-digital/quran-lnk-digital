@@ -521,8 +521,21 @@ export function StudentPortal() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {enrollments.map((enr) => (
-                <div key={enr.id} className={cardCls + " flex flex-col justify-between gap-4"}>
+                <div key={enr.id} className={cardCls + " flex flex-col justify-between gap-4 overflow-hidden"}>
                   <div>
+                    {enr.thumbnail_url && (
+                      <div className="-mx-5 -mt-5 mb-4 relative h-36 overflow-hidden">
+                        <img
+                          src={enr.thumbnail_url}
+                          alt={enr.group_name}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                        <span className="absolute bottom-2 right-3 text-xs font-semibold text-white bg-emerald-900/80 px-2.5 py-0.5 rounded-full">
+                          سورة {enr.surah}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div>
                         <h3 className="text-lg font-bold text-emerald-900 dark:text-emerald-300">
@@ -530,6 +543,7 @@ export function StudentPortal() {
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
                           السورة / المقرر: {enr.surah}
+                          {enr.teacher_name ? ` • ${enr.teacher_name}` : ""}
                         </p>
                       </div>
                       <StatusBadge status={enr.status} />
@@ -648,8 +662,21 @@ export function StudentPortal() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredGroups.map((g) => (
-              <div key={g.id} className={cardCls + " flex flex-col justify-between gap-4"}>
+              <div key={g.id} className={cardCls + " flex flex-col justify-between gap-4 overflow-hidden"}>
                 <div>
+                  {g.thumbnail_url && (
+                    <div className="-mx-5 -mt-5 mb-3.5 relative h-36 overflow-hidden">
+                      <img
+                        src={g.thumbnail_url}
+                        alt={g.name}
+                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
+                      <span className="absolute bottom-2 right-3 text-xs font-semibold text-white bg-emerald-900/80 px-2.5 py-0.5 rounded-full">
+                        سورة {g.surah}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-base font-bold text-emerald-900 dark:text-emerald-300">
                       {g.name}
@@ -658,6 +685,7 @@ export function StudentPortal() {
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                     السورة: {g.surah}
+                    {g.teacher_name ? ` • ${g.teacher_name}` : ""}
                   </p>
                   <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                     <span>المقاعد المتاحة: {g.available_spots ?? g.max_students}</span>
@@ -1074,7 +1102,14 @@ export function StudentPortal() {
             </div>
           ) : (
             events.map((ev) => (
-              <div key={ev.id} className={cardCls}>
+              <div key={ev.id} className={cardCls + " overflow-hidden"}>
+                {ev.thumbnail_url && (
+                  <img
+                    src={ev.thumbnail_url}
+                    alt={ev.title}
+                    className="w-[calc(100%+2.5rem)] max-w-none -mx-5 -mt-5 mb-4 h-40 object-cover"
+                  />
+                )}
                 <h4 className="font-bold text-emerald-900 dark:text-emerald-300">{ev.title}</h4>
                 <p className="text-xs text-amber-600 mt-1">
                   الموعد: {new Date(ev.event_date).toLocaleString("ar-EG")}

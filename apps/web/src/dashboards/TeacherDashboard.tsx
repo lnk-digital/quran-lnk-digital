@@ -484,7 +484,14 @@ export function TeacherDashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {groups.map((g) => (
-              <div key={g.id} className={cardCls + " space-y-3"}>
+              <div key={g.id} className={cardCls + " space-y-3 overflow-hidden"}>
+                {g.thumbnail_url && (
+                  <img
+                    src={g.thumbnail_url}
+                    alt={g.name}
+                    className="w-[calc(100%+2.5rem)] max-w-none -mx-5 -mt-5 mb-3 h-32 object-cover"
+                  />
+                )}
                 <div className="flex items-start justify-between">
                   <div>
                     <h4 className="font-bold text-emerald-900 dark:text-emerald-300">{g.name}</h4>
